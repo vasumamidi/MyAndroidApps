@@ -1,0 +1,64 @@
+name: untitled
+description: "T-Sheet Pro Trading Tracker"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # --- UI & Icons ---
+  cupertino_icons: ^1.0.8
+  flutter_animate: ^4.2.0+1
+  fluttertoast: ^8.2.12
+  table_calendar: ^3.0.9
+  flutter_datetime_picker: ^1.5.1
+
+  # --- Storage & SAF (Required for your code) ---
+  saf_util: ^0.11.0
+  saf_stream: ^0.12.0
+  shared_preferences: ^2.2.2
+  path_provider: ^2.1.2
+  sqflite: ^2.3.0
+
+  # --- PDF & Sharing (Required for the new code) ---
+  pdf: ^3.10.8
+  printing: ^5.11.1
+  share_plus: ^7.2.2
+
+  # --- Utilities ---
+  intl: ^0.18.1
+  url_launcher: ^6.2.5
+  flutter_linkify: ^6.0.0
+  local_auth: ^2.2.3
+  math_expressions: ^2.4.0
+  provider: ^6.1.1
+  fast_file_picker: ^0.4.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0 # Standard for newer SDKs
+  flutter_launcher_icons: ^0.13.1
+
+# Icon Generator Configuration
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/fast_note_icon.png"
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/increase.png
+    - assets/trade.png
+    - assets/calendar.png
+    - assets/menu.png
+    - assets/open-folder.png
+    - assets/reset.png
+    - assets/tradeReport.png
+    - assets/notepad.png
