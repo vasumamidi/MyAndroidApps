@@ -38,6 +38,7 @@ dependencies:
   math_expressions: ^2.4.0
   provider: ^6.1.1
   fast_file_picker: ^0.4.7
+  flutter_markdown: ^0.7.2
 
 dev_dependencies:
   flutter_test:

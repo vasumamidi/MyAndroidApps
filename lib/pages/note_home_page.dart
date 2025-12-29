@@ -20,6 +20,9 @@ import '../screens/calendar_events.dart';
 import '../screens/salary_calculator.dart';
 import '../pages/trading_tracker_page.dart';
 
+import 'package:flutter_markdown/flutter_markdown.dart';
+
+
 class NoteHomePage extends StatefulWidget {
   final Function(Color) onThemeColorChanged;
 
@@ -144,6 +147,17 @@ class _NoteHomePageState extends State<NoteHomePage> {
 
     if (mounted) setState(() {});
   }
+  String _getPreviewText(String uri) {
+    final content = _noteContentsCache[uri];
+    if (content == null || content.isEmpty) return '';
+
+    final lines = content.split('\n');
+    final preview = lines.take(2).join(' ').trim();
+
+    return preview.length > 120
+        ? '${preview.substring(0, 120)}...'
+        : preview;
+  }
 
   Future _loadPinnedNotes() async {
     final prefs = await SharedPreferences.getInstance();
@@ -152,6 +166,88 @@ class _NoteHomePageState extends State<NoteHomePage> {
       _pinnedNotes = Map<String, bool>.from(jsonDecode(pinnedMap));
     }
   }
+  List<SafDocumentFile> _buildBreadcrumbPath() {
+    if (_currentUri == null) return [];
+
+    final List<SafDocumentFile> path = [];
+
+    for (final uri in [..._navStack, _currentUri!]) {
+      final folder = _allFolders.firstWhere(
+            (f) => f.uri == uri,
+        orElse: () => SafDocumentFile(
+          uri: uri,
+          name: 'Unknown',
+          isDir: true,
+          length: 0,
+          lastModified: 0,
+        ),
+      );
+      path.add(folder);
+    }
+
+    return path;
+  }
+  Widget _buildBreadcrumbs() {
+    final path = _buildBreadcrumbPath();
+
+    if (path.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 2,
+            offset: Offset(0, 1),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: List.generate(path.length, (index) {
+            final folder = path[index];
+
+            return Row(
+              children: [
+                InkWell(
+                  onTap: () async {
+                    _currentUri = folder.uri;
+                    _selectedFolder = folder.uri;
+                    _navStack.removeRange(index, _navStack.length);
+                    await _list();
+                    setState(() {});
+                  },
+                  child: Text(
+                    folder.name,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.indigo,
+                    ),
+                  ),
+                ),
+                if (index != path.length - 1)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6),
+                    child: Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: Colors.grey,
+                    ),
+                  ),
+              ],
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
   Future<void> _createFolder() async {
     if (_savedLastUri == null) {
       Fluttertoast.showToast(msg: "Pick a folder first");
@@ -372,7 +468,7 @@ class _NoteHomePageState extends State<NoteHomePage> {
     // ensure root folder itself is included at the top
     final rootFolder = SafDocumentFile(
       uri: uri,
-      name: "FastNote", // friendly name for root
+      name: "Default", // friendly name for root
       isDir: true,
       length: 0,
       lastModified: 0,
@@ -1221,7 +1317,12 @@ class _NoteHomePageState extends State<NoteHomePage> {
       thickness: 3,
       radius: const Radius.circular(10),
       child: ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(
+          12,   // left
+          8,    // top
+          12,   // right
+          90,   // 👈 bottom padding for FAB
+        ),
         itemCount: filteredEntries.length,
         itemBuilder: (_, i) {
           final e = filteredEntries[i];
@@ -1295,9 +1396,28 @@ class _NoteHomePageState extends State<NoteHomePage> {
                   ),
                   subtitle: e.isDir
                       ? null
-                      : Text(
-                    _formatDateTime(e.lastModified),
-                    style: const TextStyle(fontSize: 13),
+                      : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_getPreviewText(e.uri).isNotEmpty)
+                        Text(
+                          _getPreviewText(e.uri),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: _fontSize - 3,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _formatDateTime(e.lastModified),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
                   ),
                   trailing: !_isSelectionMode
                       ? Row(
@@ -1468,6 +1588,7 @@ class _NoteHomePageState extends State<NoteHomePage> {
     }
 
     return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 90), // 👈 FAB space
       itemCount: _allFolders.length,
       itemBuilder: (_, i) {
         final folder = _allFolders[i];
@@ -1926,43 +2047,9 @@ class _NoteHomePageState extends State<NoteHomePage> {
                   ),
                 ),
               // 🔽 SELECTED FOLDER NAME BAR (ONLY HOME TAB)
-              if (_currentTabIndex == 0 && _selectedFolderName != null)
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 2,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.folder_open,
-                        size: 18,
-                        color: Colors.indigo,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          _selectedFolderName!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              if (_currentTabIndex == 0)
+                _buildBreadcrumbs(),
+
               Expanded(
                 child: _currentTabIndex == 0
                 // 🏠 HOME TAB → NOTES (existing UI moved into method)
